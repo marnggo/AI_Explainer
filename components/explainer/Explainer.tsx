@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type RefObject } from 'react';
-import { AnimatePresence, LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { AnimatePresence, LazyMotion, MotionConfig, domAnimation, m } from 'framer-motion';
 import type { CorpusData } from '@/lib/corpus';
 import { describe, STAGES, type Stage } from '@/lib/describe';
 import { planeCenterY, STACK } from '@/lib/iso';
@@ -89,9 +89,20 @@ export function Explainer() {
                     )}
                   </figure>
                   <aside className="hidden w-[200px] shrink-0 flex-col lg:flex xl:w-[280px]">
-                    <p className="flex items-baseline gap-3 pt-2 text-strong">
-                      <span className="font-display text-[40px] leading-none">{stageName}</span>
-                      <span className="text-sm text-muted tabular-nums">{state.stage} of 4</span>
+                    <p className="flex items-baseline gap-3 overflow-hidden pt-2 text-strong">
+                      <AnimatePresence mode="wait" initial={false}>
+                        <m.span
+                          key={state.stage}
+                          className="flex items-baseline gap-3"
+                          initial={{ y: '100%', opacity: 0 }}
+                          animate={{ y: 0, opacity: 1 }}
+                          exit={{ y: '-100%', opacity: 0 }}
+                          transition={{ duration: 0.22, ease: [0.2, 0.7, 0.3, 1] }}
+                        >
+                          <span className="font-display text-[40px] leading-none">{stageName}</span>
+                          <span className="text-sm text-muted tabular-nums">{state.stage} of 4</span>
+                        </m.span>
+                      </AnimatePresence>
                     </p>
                     <div ref={navRef} className="relative flex-1">
                       <StageStepper variant="brackets" corpus={corpus} ys={bracketYs} />
@@ -102,14 +113,22 @@ export function Explainer() {
               <div>
                 {/* The intro counts as stage 1, so jumping back to the top resets the map. */}
                 <div data-stage-step data-stage={1} className="flex flex-col justify-center pt-12 pb-20 md:min-h-[calc(100vh-5.5rem)] md:py-16 lg:min-h-[calc(100vh-3rem)] lg:py-24">
-                  <h1 className="font-display text-[52px] leading-[52px] tracking-[-0.015em] text-balance text-strong xl:text-[72px] xl:leading-[70px]">
+                  <h1 className="rise font-display text-[52px] leading-[52px] tracking-[-0.015em] text-balance text-strong xl:text-[72px] xl:leading-[70px]">
                     How AI search finds the answer
                   </h1>
-                  <p className="mt-7 text-[17px] leading-7 text-pretty">
+                  <p className="rise mt-7 text-[17px] leading-7 text-pretty" style={{ '--d': '120ms' } as CSSProperties}>
                     Every &ldquo;chat with the docs&rdquo; tool does the same four things before the AI writes a single word.
                     Scroll through all four on a knowledge base of 200 passages, then follow three real questions all the way to an answer.
                   </p>
-                  <p className="mt-10 text-sm text-muted">Scroll to begin</p>
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById('step-1')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                    className="rise group mt-10 flex items-center gap-3 self-start text-sm text-muted transition-colors hover:text-strong"
+                    style={{ '--d': '240ms' } as CSSProperties}
+                  >
+                    <span aria-hidden className="scroll-cue relative h-8 w-px overflow-hidden bg-line" />
+                    Scroll to begin
+                  </button>
                 </div>
                 <ScrollSteps example={corpus && <Playground corpus={corpus} />} />
                 <footer className="mt-16 space-y-3 border-t border-line pt-8 pb-24 text-[13px] leading-5 text-muted">
@@ -140,7 +159,7 @@ const SITE_URL = 'https://example.com';
 const GITHUB_URL = 'https://github.com/marnggo';
 
 function Credits({ className }: { className?: string }) {
-  const link = 'text-[13px] text-strong underline decoration-faint underline-offset-4 hover:decoration-strong';
+  const link = 'text-[13px] text-strong underline decoration-faint underline-offset-4 transition-[text-decoration-color,text-underline-offset] hover:decoration-accent hover:underline-offset-2';
   return (
     <nav aria-label="About the author" className={className}>
       <a href={GITHUB_URL} className={link}>

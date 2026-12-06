@@ -43,8 +43,8 @@ export function Playground({ corpus }: { corpus: CorpusData }) {
               aria-pressed={current}
               onClick={() => show(p)}
               className={cn(
-                'block w-full border-l-2 py-2 pr-2 pl-4 text-left text-[15px] leading-[22px] transition-colors',
-                current ? 'border-accent text-strong' : 'border-line text-muted hover:border-muted hover:text-strong',
+                'block w-full border-l-2 py-2 pr-2 text-left text-[15px] leading-[22px] transition-[padding,color,border-color] duration-200 ease-out',
+                current ? 'border-accent pl-6 text-strong' : 'border-line pl-4 text-muted hover:border-muted hover:pl-5 hover:text-strong',
               )}
             >
               {p.question}
@@ -59,7 +59,7 @@ export function Playground({ corpus }: { corpus: CorpusData }) {
             <h3 id="answer-title" className="text-sm font-medium text-strong">
               The answer, built from these five passages and nothing else
             </h3>
-            <AnswerStream text={query.answer} topK={query.topK} corpus={corpus} />
+            <AnswerStream key={query.text} text={query.answer} topK={query.topK} corpus={corpus} />
           </section>
           <CitationPanel key={query.text} topK={query.topK} corpus={corpus} />
         </>

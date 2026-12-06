@@ -28,7 +28,7 @@ export function LayerCard({ layer, corpus, onClose }: { layer: Stage; corpus: Co
     return () => {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onDown);
-      opener?.focus?.();
+      opener?.focus?.({ preventScroll: true }); // returning focus must not yank the page
     };
   }, [onClose]);
 
@@ -46,7 +46,16 @@ export function LayerCard({ layer, corpus, onClose }: { layer: Stage; corpus: Co
             animate={{ pathLength: 1 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
           />
-          <circle cx={leader.x2} cy={leader.y2} r={3} fill="var(--strong)" />
+          <m.circle
+            key={`dot-${layer}`}
+            cx={leader.x2}
+            cy={leader.y2}
+            r={3}
+            fill="var(--strong)"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.3, duration: 0.15 }}
+          />
         </svg>
       )}
       <m.div
@@ -65,8 +74,8 @@ export function LayerCard({ layer, corpus, onClose }: { layer: Stage; corpus: Co
             <span className="text-2xl leading-[30px] font-light">{name}</span>
             <span className="label font-medium">0{layer}</span>
           </h2>
-          <button ref={closeRef} type="button" aria-label={`Close the ${name} layer`} onClick={onClose} className="grid size-7 place-items-center text-strong hover:text-accent">
-            <X aria-hidden className="size-3.5" />
+          <button ref={closeRef} type="button" aria-label={`Close the ${name} layer`} onClick={onClose} className="group grid size-7 place-items-center text-strong transition-colors hover:text-accent">
+            <X aria-hidden className="size-3.5 transition-transform duration-300 group-hover:rotate-90" />
           </button>
         </div>
         <div className="relative h-[330px] border-y border-line bg-[linear-gradient(var(--line)_1px,transparent_1px),linear-gradient(90deg,var(--line)_1px,transparent_1px)] bg-[size:20px_20px]">
@@ -168,17 +177,24 @@ function useLeader(cardRef: RefObject<HTMLDivElement | null>, layer: Stage) {
   const [pts, setPts] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   useLayoutEffect(() => {
     const update = () => {
-      const card = cardRef.current?.getBoundingClientRect();
-      const plane = document.querySelector(`[data-plane="${layer}"]`)?.getBoundingClientRect();
-      if (!card || !plane) return setPts(null);
-      setPts({ x1: card.right, y1: card.top + card.height / 2, x2: plane.left, y2: plane.top + plane.height / 2 });
+      const card = cardRef.current;
+      const plane = document.querySelector<SVGGraphicsElement>(`[data-plane="${layer}"]`);
+      const ctm = plane?.getScreenCTM();
+      if (!card || !ctm) return setPts(null);
+      // The card's resting box: drop its entrance transform for one synchronous read, so the line needs no wait.
+      // (offsetTop on a fixed element is scroll-relative in Firefox, so it can't be used here.)
+      const t = card.style.transform;
+      card.style.transform = 'none';
+      const r = card.getBoundingClientRect();
+      card.style.transform = t;
+      // The plane's left corner, mapped from plane space; bounding boxes of transformed SVG differ across browsers.
+      const corner = new DOMPoint(0, 1000).matrixTransform(ctm);
+      setPts({ x1: r.right, y1: r.top + r.height / 2, x2: corner.x, y2: corner.y });
     };
-    // Measure after the card's entrance transform settles, and again whenever the layout moves.
-    const t = setTimeout(update, 360);
+    update();
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, { passive: true });
     return () => {
-      clearTimeout(t);
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update);
     };

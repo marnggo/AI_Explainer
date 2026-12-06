@@ -33,13 +33,16 @@ export function CitationPanel({ topK, corpus }: { topK: ScoredId[]; corpus: Corp
               onPointerLeave={() => dispatch({ type: 'hover', id: null })}
               onFocus={() => dispatch({ type: 'focus', id: t.id })}
               onBlur={() => dispatch({ type: 'focus', id: null })}
-              className={cn('border-t py-3.5 transition-colors', on ? 'border-accent' : 'border-line')}
+              className={cn('cursor-default border-t py-3.5 transition-[padding,border-color] duration-200 ease-out', on ? 'border-accent pl-3' : 'border-line')}
             >
               <div className="flex items-center gap-2.5">
                 <span className={cn('text-xs font-medium tabular-nums', on ? 'text-accent' : 'text-muted')}>{i + 1}</span>
                 {/* Closeness relative to the best match: raw scores depend on the model and mean little to a reader. */}
                 <span aria-hidden className="h-0.5 w-16 bg-line">
-                  <span className={cn('block h-full', on ? 'bg-accent' : 'bg-strong')} style={{ width: `${(Math.max(0, t.score) / best) * 100}%` }} />
+                  <span
+                    className={cn('bar-in block h-full origin-left transition-colors', on ? 'bg-accent' : 'bg-strong')}
+                    style={{ width: `${(Math.max(0, t.score) / best) * 100}%`, animationDelay: `${450 + i * 60}ms` }}
+                  />
                 </span>
               </div>
               <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

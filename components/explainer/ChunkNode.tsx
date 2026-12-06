@@ -15,6 +15,7 @@ interface Props {
   card: { w: number; h: number };
   stage: Stage;
   dim: boolean;
+  hot: boolean;
   focusable: boolean;
   label: string;
   docSize: number;
@@ -25,13 +26,13 @@ interface Props {
 const SPRING = { type: 'spring', stiffness: 120, damping: 20 } as const;
 
 /** One persistent element per passage: a card in stage 1 that collapses into its dot from stage 2 on. */
-export const ChunkNode = memo(function ChunkNode({ chunk, index, grid, card, stage, dim, focusable, label, docSize, dispatch, onKey }: Props) {
+export const ChunkNode = memo(function ChunkNode({ chunk, index, grid, card, stage, dim, hot, focusable, label, docSize, dispatch, onKey }: Props) {
   const isCard = stage === 1;
   const [x, y] = isCard ? grid : [chunk.x, chunk.y];
   const { w, h } = card;
   return (
     <m.g
-      className={cn('map-node', dim && 'is-dim')}
+      className={cn('map-node', dim && 'is-dim', hot && 'is-hot')}
       data-index={index}
       role="button"
       tabIndex={focusable ? 0 : -1}

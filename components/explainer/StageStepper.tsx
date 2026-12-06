@@ -58,7 +58,7 @@ export function StageStepper({ variant, corpus, ys }: Props) {
             <li key={n}>
               {button(
                 n,
-                cn('label flex h-7 w-full items-center justify-center gap-1.5 transition-colors', state.stage === n ? 'bg-strong text-canvas' : 'border border-line text-muted'),
+                cn('label flex h-7 w-full items-center justify-center gap-1.5 transition-colors duration-200', state.stage === n ? 'bg-strong text-canvas' : 'border border-line text-muted hover:border-muted hover:text-strong'),
                 <>
                   <span className="tabular-nums">{n}</span>
                   {name}
@@ -92,9 +92,15 @@ export function StageStepper({ variant, corpus, ys }: Props) {
                 n,
                 'group flex h-full w-full gap-4 text-left',
                 <>
-                  <span aria-hidden className={cn('w-2 shrink-0 border-y border-r transition-colors', current ? 'border-strong' : 'border-faint group-hover:border-muted')} />
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'shrink-0 border-y border-r transition-[width,border-color] duration-300 ease-[cubic-bezier(.3,1.4,.5,1)]',
+                      current ? 'w-3 border-strong' : 'w-2 border-faint group-hover:w-3 group-hover:border-muted',
+                    )}
+                  />
                   <span className={cn('flex min-w-0 flex-col gap-2', tight ? 'justify-center' : 'pt-0.5')}>
-                    <span className={cn('label font-medium', current ? 'text-strong' : 'text-muted group-hover:text-strong')}>{name}</span>
+                    <span className={cn('label font-medium transition-[color,translate] duration-200', current ? 'text-strong' : 'text-muted group-hover:translate-x-0.5 group-hover:text-strong')}>{name}</span>
                     {!tight && (
                       <span className={cn('label flex flex-col gap-0.5', current ? 'text-ink' : 'text-muted')}>
                         <Items n={n} corpus={corpus} />
@@ -126,8 +132,10 @@ function Items({ n, corpus }: { n: Stage; corpus: CorpusData }) {
     return state.query.topK.map((t) => {
       const c = chunks.find((x) => x.id === t.id)!;
       return (
-        <span key={t.id} className="truncate">
-          {c.title}
+        // Several hits often share a document, so the passage number keeps the entries apart; it never truncates.
+        <span key={t.id} className="flex min-w-0 gap-1">
+          <span className="truncate">{c.title},</span>
+          <span className="shrink-0">passage {c.chunkIndex + 1}</span>
         </span>
       );
     });

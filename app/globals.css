@@ -89,10 +89,35 @@ body {
   fill: var(--muted);
   stroke: var(--raised);
   stroke-width: 1.5;
-  transition: fill 400ms ease-out;
+  transition: fill 400ms ease-out, stroke 150ms;
 }
+/* The node's local origin is its center, so scaling the brush grows it in place. */
 .map-node .brush {
-  transition: opacity 120ms linear;
+  transition: opacity 120ms linear, scale 260ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.map-node.is-hot .brush {
+  scale: 1.5;
+}
+svg[data-stage="1"] .map-node.is-hot .brush {
+  scale: 1.18;
+}
+.map-node.is-hot .dot {
+  stroke: var(--strong);
+}
+.map-light {
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+}
+/* Planes answer the pointer before they're clicked. */
+[data-plane] {
+  transition: stroke 200ms, fill 200ms;
+}
+[data-plane]:hover {
+  stroke: var(--accent);
+}
+g:has(> [data-plane]:hover) {
+  opacity: 0.9;
+  transition: opacity 200ms;
 }
 .map-node.is-dim .brush {
   opacity: 0.15;
@@ -100,4 +125,71 @@ body {
 svg[data-stage="1"] .ring-dot,
 svg:not([data-stage="1"]) .ring-card {
   display: none;
+}
+
+/* ---- feedback & motion ---- */
+button:not(:disabled):active {
+  translate: 0 1px;
+}
+
+/* Theme switch: everything crossfades for one beat. */
+.theme-fade,
+.theme-fade *,
+.theme-fade *::before,
+.theme-fade *::after {
+  transition: background-color 350ms, color 350ms, border-color 350ms, fill 350ms, stroke 350ms, text-decoration-color 350ms !important;
+}
+
+/* The one orchestrated page-load moment: the hero settles in. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+    filter: blur(6px);
+  }
+}
+.rise {
+  animation: rise 800ms cubic-bezier(0.2, 0.7, 0.3, 1) var(--d, 0ms) both;
+}
+
+.scroll-cue::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--strong);
+  animation: cue 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+@keyframes cue {
+  0% { translate: 0 -100%; }
+  60%, 100% { translate: 0 100%; }
+}
+
+/* Answer text arrives word by word, like a model writing it. */
+@keyframes word-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+.word {
+  animation: word-in 380ms ease-out both;
+}
+
+@keyframes bar-in {
+  from { transform: scaleX(0); }
+}
+.bar-in {
+  animation: bar-in 600ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .word,
+  .bar-in,
+  .scroll-cue::after {
+    animation: none;
+  }
+  .map-node .brush {
+    transition: opacity 120ms linear;
+  }
 }

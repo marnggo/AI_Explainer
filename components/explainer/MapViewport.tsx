@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useCallback, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { m } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import type { CorpusData } from '@/lib/corpus';
 import type { Stage } from '@/lib/describe';
 import { gridLayout, nearestInDirection, TILE, type Direction, type GridLayout, type Pt } from '@/lib/layout';
@@ -22,6 +22,10 @@ export function MapViewport({ corpus, onOpenLayer }: { corpus: CorpusData; onOpe
   const svgRef = useRef<SVGSVGElement>(null);
   const clipId = 'plane-clip' + useId().replace(/[^\w-]/g, ''); // React ids contain characters url(#…) rejects
   const [rovingIndex, setRovingIndex] = useState(0);
+  const planeRef = useRef<SVGGElement>(null);
+  const lightRef = useRef<SVGCircleElement>(null);
+  const [ripples, setRipples] = useState<{ id: number; at: Pt }[]>([]);
+  const reduced = useReducedMotion();
   const { stage } = state;
   const active = activeId(state);
 
@@ -74,9 +78,38 @@ export function MapViewport({ corpus, onOpenLayer }: { corpus: CorpusData; onOpe
     [screenPoints, onOpenLayer, stage],
   );
 
+  // Screen point → plane space, through every transform above the plane (lift, iso skew, layout scale).
+  const toPlane = (e: { clientX: number; clientY: number }): Pt | null => {
+    const ctm = planeRef.current?.getScreenCTM();
+    if (!ctm) return null;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    return p.x >= 0 && p.x <= 1000 && p.y >= 0 && p.y <= 1000 ? [p.x, p.y] : null;
+  };
+
+  // Written straight to the DOM: following the pointer must not re-render 200 nodes.
+  const moveLight = (e: { clientX: number; clientY: number }) => {
+    const el = lightRef.current;
+    const p = toPlane(e);
+    if (!el) return;
+    if (p) {
+      el.setAttribute('cx', String(p[0]));
+      el.setAttribute('cy', String(p[1]));
+    }
+    el.style.opacity = p ? '1' : '0';
+  };
+
+  const ripple = (e: { clientX: number; clientY: number }) => {
+    const at = toPlane(e);
+    if (!at || reduced) return;
+    const id = performance.now();
+    setRipples((r) => [...r, { id, at }]);
+  };
+
   return (
     <svg
       ref={svgRef}
+      onPointerMove={moveLight}
+      onPointerLeave={() => lightRef.current && (lightRef.current.style.opacity = '0')}
       viewBox={`0 0 ${STACK.width} ${STACK.height}`}
       className="absolute inset-0 h-full w-full overflow-visible select-none"
       data-stage={stage}
@@ -90,11 +123,41 @@ export function MapViewport({ corpus, onOpenLayer }: { corpus: CorpusData; onOpe
       }}
     >
       <StackPlanes stage={stage} corpus={corpus} grid={grid} onOpenLayer={onOpenLayer} />
-      <m.g data-map-content initial={false} animate={{ y: planeTop(stage) - planeTop(1) }} transition={LIFT} onClick={() => onOpenLayer(stage)} className="cursor-pointer">
-        <g transform={isoMatrix(1)}>
+      <m.g
+        data-map-content
+        initial={false}
+        animate={{ y: planeTop(stage) - planeTop(1) }}
+        transition={LIFT}
+        onPointerDown={ripple}
+        onClick={() => onOpenLayer(stage)}
+        className="cursor-pointer"
+      >
+        <g ref={planeRef} transform={isoMatrix(1)}>
           <clipPath id={clipId}>
             <rect width={1000} height={1000} />
           </clipPath>
+          <radialGradient id={`${clipId}-light`}>
+            <stop offset="0" stopColor="var(--accent)" stopOpacity={0.22} />
+            <stop offset="1" stopColor="var(--accent)" stopOpacity={0} />
+          </radialGradient>
+          <g aria-hidden clipPath={`url(#${clipId})`} className="pointer-events-none">
+            <circle ref={lightRef} r={190} fill={`url(#${clipId}-light)`} className="map-light" />
+            {ripples.map((r) => (
+              <m.circle
+                key={r.id}
+                cx={r.at[0]}
+                cy={r.at[1]}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth={2}
+                vectorEffect="non-scaling-stroke"
+                initial={{ r: 0, opacity: 0.9 }}
+                animate={{ r: 160, opacity: 0 }}
+                transition={{ duration: 0.6, ease: [0.2, 0.7, 0.3, 1] }}
+                onAnimationComplete={() => setRipples((all) => all.filter((x) => x.id !== r.id))}
+              />
+            ))}
+          </g>
           {/* Clip only while zoomed in, so focus rings at the plane's edge are never cut off otherwise. */}
           <g clipPath={query ? `url(#${clipId})` : undefined}>
             <m.g initial={false} animate={{ ...camera }} style={{ originX: 0, originY: 0 }} transition={{ type: 'spring', stiffness: 80, damping: 22 }}>
@@ -113,6 +176,7 @@ export function MapViewport({ corpus, onOpenLayer }: { corpus: CorpusData; onOpe
                   card={grid.card}
                   stage={stage}
                   dim={active !== null ? active !== c.id : query !== null && !hits.has(c.id)}
+                  hot={active === c.id}
                   focusable={i === rovingIndex}
                   label={labels[c.category]}
                   docSize={docSize.get(c.docId)!}
@@ -143,8 +207,9 @@ const StackPlanes = memo(function StackPlanes({ stage, corpus, grid, onOpenLayer
             <g transform={isoMatrix(n)} opacity={current ? 1 : n < stage ? 0.32 : 0.5}>
               <rect
                 data-plane={n}
+                // The attribute, not a class: a pointer-events class would override it, leaving empty planes clickable only on their outline.
                 pointerEvents="all"
-                className="pointer-events-auto cursor-pointer"
+                className="cursor-pointer"
                 onClick={() => onOpenLayer(n)}
                 width={1000}
                 height={1000}
