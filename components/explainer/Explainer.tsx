@@ -25,7 +25,7 @@ export function Explainer() {
   const closeLayer = useCallback(() => setLayer(null), []);
 
   useEffect(() => {
-    fetch('/data/corpus.json')
+    fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/data/corpus.json`)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then(setCorpus, () => setError(true));
   }, []);
@@ -154,8 +154,7 @@ export function Explainer() {
   );
 }
 
-// TODO(Marn): replace the placeholder with your portfolio site.
-const SITE_URL = 'https://example.com';
+const SITE_URL = 'https://marn.works/';
 const GITHUB_URL = 'https://github.com/marnggo';
 
 function Credits({ className }: { className?: string }) {
