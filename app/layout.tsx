@@ -20,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang="en" data-theme="light" suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${display.variable} antialiased`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        <link rel="preload" href="/data/corpus.json" as="fetch" crossOrigin="anonymous" />
+        <link rel="preload" href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/data/corpus.json`} as="fetch" crossOrigin="anonymous" />
       </head>
       <body className="font-sans">{children}</body>
     </html>
